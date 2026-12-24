@@ -18,22 +18,22 @@ A tab filled with the document on `theme().background`:
 
 ## How it behaves
 
-- **Open:** Ctrl-click (Cmd-click on macOS) a `.md`, `.markdown` or `.mdx` path. A relative path is looked up from the terminal's folder, then from its Git root.
+- **Open:** Ctrl-click (Cmd-click on macOS) a `.md`, `.markdown` or `.mdx` path. A relative path is looked up from the terminal's folder, then from its Git root. A file has one tab per machine and space: opening it again, from a terminal, a link or the file list, goes back to that tab.
 - **Note:** selecting text fills the composer with that text, ready to rewrite or add to. Ctrl+Enter saves, Esc cancels. A note identical to the passage can't be saved. Once you have typed something, selecting another passage doesn't replace it.
 - **Jump:** clicking a card scrolls to its passage.
 - **Send:** agents whose folder holds the file come first. Nothing can be sent to an agent that is blocked or in error; one that is working shows a warning, and so does one in another folder.
 - **States:** a note is 草稿 (draft), 已送出 (sent) or 可能已送出 (perhaps sent, when delivery couldn't be confirmed). A card also says when its passage has changed since.
 - **Extra instructions** survive closing the dialog or a failed send, and clear after a successful one.
-- **Reload:** the file is checked every 3 seconds while a Markdown tab is on screen. If it can't be read, the last content stays with a message.
+- **Reload:** the file is checked every 3 seconds while a Markdown tab is on screen, and within half a second of switching to one. If it can't be read, the last content stays with a message.
 - **Agent status** colors in the send dialog are the theme's `idle`, `working`, `blocked`, `done` and `error`.
 
 ## Built from
 
 - `mods/md-viewer/mod.json`: `"place": "none"`, a `file` link rule for the three extensions, and the palette entry.
 - `link.js` handles the click, `paths.js` finds the file and opens the tab, `main.js` draws the page, notes, comparison and file list, `send.js` the send dialog, `notes.js` stores notes and writes the message, `base.js` keeps the copy to compare with, and `diff.js` compares.
-- Props: `{ file, on, terminal }` for a tab, plus `{ key, ids }` for the send dialog. With no props it shows the file list.
+- Props: `{ file, on, terminal, tabKey }` for a tab, plus `{ key, ids }` for the send dialog. With no props it shows the file list.
 - From `herdr`: `shared`, `setShared`, `readTextFile`, `exec`, `agents`, `panes`, `spaces`, `focused`, `openOverlay`, `notify`, and the command `tab.new`.
-- Programs it runs: `git rev-parse` for the repository root, `hc send` to deliver the message, and `sh` with `find`, or PowerShell on Windows, for the file list. On remote machines the same commands run there.
+- Programs it runs: `herdr-app do tab.new` to open a tab, `git rev-parse` for the repository root, `hc send` to deliver the message, and `sh` with `find`, or PowerShell on Windows, for the file list. On remote machines the same commands run there.
 - Files it writes: only copies for the comparison, in `data/md-viewer-before/` in the Herdr home. Notes are in shared state. It never changes the document.
 
 ## Watch out
@@ -41,6 +41,7 @@ A tab filled with the document on `theme().background`:
 - Shipped layouts can't take link handlers. Use a layout of your own (`layout.clone`); Herdr then adds `md-viewer` to its `link_handlers`.
 - The message sent to the agent is in Traditional Chinese too. To change the language, edit the strings in `main.js`, `send.js` and `notes.js`.
 - Messages over 20,000 characters can't be sent, because Windows limits the length of a command line. The comparison shows at most 600 rows, and the file list 300 files.
+- Herdr doesn't tell a mod which file a tab shows, and `run("tab.new")` doesn't return the new tab. The command line does, so the mod opens tabs with it and keeps the ids in shared state (`md-viewer.tabs`, the last 200).
 - Folder watching is local only, so the mod reads the file on a timer instead.
 - Notes find their passage by its text. When that text is edited away, the note stays but is marked as changed.
 - Dialog sizes don't follow the window by themselves: the height comes from the page's area, so it also fits when Herdr is zoomed.

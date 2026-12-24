@@ -24,7 +24,7 @@
 
 ![左右對照修改前後，標示有變更的文字](images/md-viewer-compare.png)
 
-檔案有變動時會自動重新載入，`A−`、`A+` 可以調整字級。
+同一個檔案在同一個 space 只開一個分頁，再點一次會跳回原本的分頁。檔案有變動時會自動重新載入，`A−`、`A+` 可以調整字級。
 
 ### copy-link：看到並複製真正的網址
 
@@ -90,7 +90,7 @@ git pull
 ## 使用前請知道
 
 - **測試環境**：在 Windows 11 上開發和測試，也測過以 SSH 連線的 Linux 主機。macOS 和 Linux 桌面版還沒有實測，歡迎回報問題。
-- **會執行的程式**：md-viewer 用 `git` 找專案根目錄、用 Herdr 的 `hc` 把訊息送給 agent，列出檔案時會用 `sh` 或 PowerShell。
+- **會執行的程式**：md-viewer 用 `herdr-app` 開分頁、用 `git` 找專案根目錄、用 Herdr 的 `hc` 把訊息送給 agent，列出檔案時會用 `sh` 或 PowerShell。
 - **資料存在哪裡**：備註和修改前的版本只存在你電腦的 `~/.config/herdr-app/`。mod 本身不會把資料傳到其他服務，只有按下「確認送出」時，才會把訊息交給你選的 agent。
 - **不會直接改你的文件**：md-viewer 只讀取檔案，修改由 agent 進行。
 

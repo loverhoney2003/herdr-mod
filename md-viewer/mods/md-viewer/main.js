@@ -4,14 +4,14 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextView, TextareaState, Textarea, ScrollHandle } from "gpui-base";
 import { props, theme, shared, setShared, readTextFile, exec, focused, panes, spaces, closeOverlay, openOverlay, checking, notify, window } from "herdr";
-import { resolve, openTab, folderOf } from "./paths.js";
+import { resolve, openTab, folderOf, tabInfo } from "./paths.js";
 import { notesKey, readNotes, writeNotes, patchNotes, locate, sortNotes } from "./notes.js";
 import { SendPanel } from "./send.js";
 import { compare, literal } from "./diff.js";
 import { baseInfo, readBase, clearBase } from "./base.js";
 
 const SIZE = "md-viewer.size", DEFAULT = 17;
-const POLL = 3000; // watchFolder is local only, so ask for the file instead
+const POLL = 3000, TICK = 500; // watchFolder is local only, so ask for the file instead
 const FIND = 'find . -maxdepth 5 \\( -name node_modules -o -name .git -o -name .venv \\) -prune -o -type f \\( -iname "*.md" -o -iname "*.mdx" -o -iname "*.markdown" \\) -print 2>/dev/null | sort | head -300';
 const FIND_WINDOWS = "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); Get-ChildItem -Recurse -Depth 4 -File -Filter *.md -ErrorAction SilentlyContinue | Where-Object FullName -notmatch 'node_modules' | Select-Object -First 300 | ForEach-Object { (Resolve-Path -LiteralPath $_.FullName -Relative) -replace '\\\\','/' }";
 
@@ -29,7 +29,14 @@ export default class MarkdownViewer extends View {
     this.input.on("blur", (_e, cx) => { this.typing = false; cx.notify(); });
     if (checking()) return;
     this.load(cx);
-    if (props()?.file) cx.timer.every(POLL, (cx) => { if (this.shown()) this.load(cx, true); });
+    let last = Date.now(), tab = focused()?.tab;
+    if (props()?.file) cx.timer.every(TICK, (cx) => {
+      const now = Date.now(), switched = tab !== focused()?.tab;
+      tab = focused()?.tab;
+      if (!this.shown() || (!switched && now - last < POLL)) return;
+      last = now;
+      this.load(cx, true);
+    });
   }
 
   // Hidden copies keep their timers: only ask while a Markdown tab is on screen.
@@ -88,7 +95,7 @@ export default class MarkdownViewer extends View {
     if (!/\.(md|markdown|mdx)(#.*)?$/i.test(url)) return;
     cx.spawn(async () => {
       const file = await resolve(url, folderOf(p.file), p.on).catch(() => null);
-      if (file) openTab(file, p.on, null, p.terminal);
+      if (file) await openTab(file, p.on, null, this.terminal());
       else notify({ title: "Markdown file not found", body: url, level: "warning" });
     });
   }
@@ -189,6 +196,12 @@ export default class MarkdownViewer extends View {
         .child(h_flex().id("md-note-save").h(32).px(12).items_center().rounded(8).cursor_pointer().bg(t.solid).text_color(t.solid_foreground).opacity(ready ? 1 : 0.4).on_click((_e, cx) => this.save(cx)).child(d.id ? "儲存" : "加入備註")));
   }
 
+  // The terminal this file was last opened from.
+  terminal() {
+    const p = props();
+    return tabInfo(p.tabKey)?.terminal ?? p.terminal ?? null;
+  }
+
   // As tall as fits: the page's area plus the bars above it. A short pane still gets a usable dialog.
   dialogHeight() {
     return Math.max(520, Math.min(720, this.scroll.viewport_size().height + 80));
@@ -204,7 +217,7 @@ export default class MarkdownViewer extends View {
         .child(div().flex_1().font_semibold().child(`備註 ${notes.length}`))
         .when(drafts.length > 0, (el) => el.child(h_flex().id("md-send-open").h(30).px(12).items_center().rounded(8).cursor_pointer().bg(t.solid).text_color(t.solid_foreground)
           .on_click(() => openOverlay({ mod: "md-viewer", kind: "dialog", width: 760, height: this.dialogHeight(),
-            props: { file: p.file, on: p.on ?? null, terminal: p.terminal ?? null, key: this.key, ids: drafts.map((n) => n.id) } }))
+            props: { file: p.file, on: p.on ?? null, terminal: this.terminal(), key: this.key, ids: drafts.map((n) => n.id) } }))
           .child(`送給 agent（${drafts.length}）`))))
       .child(v_flex().id("md-note-list").flex_1().min_h(0).overflow_y_scrollbar().px(12).pb(12).gap(8)
         .children(notes.map((n) => {
@@ -240,10 +253,13 @@ export default class MarkdownViewer extends View {
         .child(v_flex().id("md-files").flex_1().min_h(0).overflow_y_scrollbar()
           .children((this.files ?? []).map((name) => div().id(`md-${name}`).px(8).py(6).rounded(6).text_size(14).cursor_pointer()
             .hover((s) => s.bg(t.hover))
-            .on_click(() => {
+            .on_click((_e, cx) => {
               const { cwd, on, space } = this.from;
-              closeOverlay(p.overlay);
-              openTab(`${cwd.replace(/[\\/]$/, "")}/${name}`, on, space);
+              // Closing the list first would stop this before the tab is remembered.
+              cx.spawn(async () => {
+                await openTab(`${cwd.replace(/[\\/]$/, "")}/${name}`, on, space);
+                closeOverlay(p.overlay);
+              });
             }).child(name)))
           .when(!this.files?.length, (el) => el.child(div().p(8).text_size(14).text_color(t.dim).child(this.message))));
     }
