@@ -23,6 +23,11 @@ export function sortNotes(text, notes) {
   return [...notes].sort((a, b) => at(a) - at(b) || a.created - b.created);
 }
 
+// The dialog's extra instructions, kept until they are sent: closing it loses nothing.
+const extraKey = (key) => key.replace(/^md-review:/, "md-review-extra:");
+export const readExtra = (key) => shared(extraKey(key)) ?? "";
+export const writeExtra = (key, extra) => setShared(extraKey(key), extra.trim() ? extra : null);
+
 const lineAt = (text, offset) => text.slice(0, offset).split("\n").length;
 
 function headingAt(text, offset) {
@@ -35,7 +40,7 @@ function headingAt(text, offset) {
   return heading;
 }
 
-export function message(file, text, notes) {
+export function message(file, text, notes, extra = "") {
   const items = sortNotes(text, notes).map((n, i) => {
     const place = locate(text, n);
     let where = "（位置未知，請用原文尋找）";
@@ -48,5 +53,6 @@ export function message(file, text, notes) {
     const quote = full.length > 600 ? `${full.slice(0, 400)}\n…（中間省略）…\n${full.slice(-150)}` : full;
     return `[${i + 1}] ${where}\n原文：\n${quote.split(/\r?\n/).map((l) => `> ${l}`).join("\n")}\n備註：${n.note}`;
   });
-  return `請依審稿備註修改 ${file}\n只改備註涉及的部分。備註若是原文的改寫，就用它取代原文；若是原文加上說明，就依說明修改。有疑問先問，不要自行猜測。\n\n${items.join("\n\n")}\n\n完成後逐項回報：已修改／未修改及原因。`;
+  const more = extra.trim();
+  return `請依審稿備註修改 ${file}\n只改備註${more ? "和補充說明" : ""}涉及的部分。備註若是原文的改寫，就用它取代原文；若是原文加上說明，就依說明修改。有疑問先問，不要自行猜測。\n\n${more ? `補充說明（適用於這次所有修改）：\n${more}\n\n` : ""}${items.join("\n\n")}\n\n完成後逐項回報：已修改／未修改及原因。`;
 }

@@ -198,7 +198,7 @@ export default class MarkdownViewer extends View {
       .child(h_flex().flex_none().p(12).items_center()
         .child(div().flex_1().font_semibold().child(`備註 ${notes.length}`))
         .when(drafts.length > 0, (el) => el.child(h_flex().id("md-send-open").h(30).px(12).items_center().rounded(8).cursor_pointer().bg(t.solid).text_color(t.solid_foreground)
-          .on_click(() => openOverlay({ mod: "md-viewer", kind: "dialog", width: 760, height: 640,
+          .on_click(() => openOverlay({ mod: "md-viewer", kind: "dialog", width: 760, height: 720,
             props: { file: p.file, on: p.on ?? null, terminal: p.terminal ?? null, key: this.key, ids: drafts.map((n) => n.id) } }))
           .child(`送給 agent（${drafts.length}）`))))
       .child(v_flex().id("md-note-list").flex_1().min_h(0).overflow_y_scrollbar().px(12).pb(12).gap(8)

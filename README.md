@@ -3,7 +3,7 @@
 給 [Herdr App](https://herdr.dev) 用的兩個 mod：
 
 - **copy-link**：在終端機 Ctrl+點網址（macOS 為 Cmd+點），顯示完整 URL，可複製或開啟。
-- **md-viewer**：在終端機 Ctrl+點 `.md` 路徑，用分頁顯示排版後的文件；可選取文字加備註、送給 agent 修改，再對照修改前後。也可以從指令面板執行「Open Markdown file」。
+- **md-viewer**：在終端機 Ctrl+點 `.md` 路徑，用分頁顯示排版後的文件；可選取文字加備註，連同整體的補充說明一起送給 agent 修改，再對照修改前後。也可以從指令面板執行「Open Markdown file」。
 
 mod 裝在開著 Herdr App 的那台電腦，SSH 遠端主機不用裝。
 

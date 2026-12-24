@@ -1,9 +1,9 @@
-// The "send to agent" dialog: pick an agent on the file's machine, read the message, confirm.
+// The "send to agent" dialog: pick an agent on the file's machine, add instructions, read the message, confirm.
 import { div } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
+import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { props, theme, agents, panes, exec, readTextFile, closeOverlay, notify } from "herdr";
 import { folderOf } from "./paths.js";
-import { readNotes, patchNotes, message } from "./notes.js";
+import { readNotes, patchNotes, readExtra, writeExtra, message } from "./notes.js";
 import { baseInfo, writeBase } from "./base.js";
 
 const LIMIT = 20000; // Windows caps a command line at 32,767 characters.
@@ -16,8 +16,13 @@ export class SendPanel {
   constructor(cx) {
     this.roots = {};
     this.error = null;
-    this.message = null;
+    this.notes = null;
     const p = props();
+    this.extra = TextareaState.new({ placeholder: "例如：語氣要正式、不要動表格、改完先不要 commit", rows: 3 });
+    this.extra.set_value(readExtra(p.key));
+    this.extra.on("change", (_e, cx) => { writeExtra(p.key, this.extra.value()); cx.notify(); });
+    this.extra.on("focus", (_e, cx) => { this.typing = true; cx.notify(); });
+    this.extra.on("blur", (_e, cx) => { this.typing = false; cx.notify(); });
     this.target = this.candidates()[0]?.preferred ? this.candidates()[0].address : null;
     cx.spawn(async (cx) => {
       try {
@@ -26,7 +31,7 @@ export class SendPanel {
         else {
           this.ids = p.ids;
           this.text = text;
-          this.message = message(p.file, text, readNotes(p.key).filter((n) => p.ids.includes(n.id)));
+          this.notes = readNotes(p.key).filter((n) => p.ids.includes(n.id));
         }
         this.fileRoot = await this.root(folderOf(p.file));
       } catch (e) { this.error = `無法讀取檔案：${e}`; }
@@ -34,6 +39,11 @@ export class SendPanel {
       for (const a of this.candidates()) if (a.cwd) this.roots[a.address] = await this.root(a.cwd);
       cx.notify();
     });
+  }
+
+  // What will be sent, or null until the file is read.
+  get message() {
+    return this.notes && message(props().file, this.text, this.notes, this.extra.value());
   }
 
   async root(cwd) {
@@ -58,7 +68,8 @@ export class SendPanel {
 
   send(cx) {
     const p = props(), agent = this.candidates().find((a) => a.address === this.target);
-    if (this.busy || !this.message || !agent || this.stopped(agent)) return;
+    const text = this.message, extra = this.extra.value();
+    if (this.busy || !text || text.length > LIMIT || !agent || this.stopped(agent)) return;
     this.busy = true; this.error = null; cx.notify();
     // While earlier notes are still out, keep comparing with the version they were sent from.
     const waiting = readNotes(p.key).some((n) => n.status !== "draft" && !this.ids.includes(n.id));
@@ -70,7 +81,7 @@ export class SendPanel {
         .catch((e) => notify({ title: "無法保存修改前的版本", body: `這次不會有前後對照：${e}`, level: "warning" }));
       try {
         // hc waits up to 60 s for a person's unfinished draft.
-        const r = await exec("hc", ["send", agent.address, this.message], { timeout: 120000 });
+        const r = await exec("hc", ["send", agent.address, text], { timeout: 120000 });
         if (r.code !== 0) failed = (r.stderr || r.stdout).trim() || `hc exit ${r.code}`;
         // Pasted and submitted, but an agent that wasn't busy never started on it.
         else if (agent.status !== "working" && JSON.parse(r.stdout || "{}").started === false) failed = "訊息已貼上，但 agent 沒有開始處理。";
@@ -79,6 +90,7 @@ export class SendPanel {
       if (failed) this.error = `無法確認是否送達，請先查看 agent 畫面再決定是否重送。\n${failed}`;
       else {
         patchNotes(p.key, this.ids, { status: "sent", sentAt: Date.now() });
+        if (this.extra.value() === extra) writeExtra(p.key, "");
         notify({ title: `已送出 ${this.ids.length} 則備註`, body: `${agent.space_name} / ${agent.tab_name}`, level: "success", action: { name: "agent.focus", args: { terminal: agent.address } } });
         closeOverlay(p.overlay);
       }
@@ -90,8 +102,8 @@ export class SendPanel {
 
   render() {
     const t = theme(), p = props(), list = this.candidates(), picked = list.find((a) => a.address === this.target);
-    const tooLong = (this.message?.length ?? 0) > LIMIT;
-    const ready = Boolean(this.message && picked && !this.stopped(picked) && !tooLong && !this.busy);
+    const text = this.message, tooLong = (text?.length ?? 0) > LIMIT;
+    const ready = Boolean(text && picked && !this.stopped(picked) && !tooLong && !this.busy);
     const warnings = [];
     if (picked?.status === "working") warnings.push("這個 agent 正在工作，訊息可能會排隊或插入目前的工作。");
     if (picked && this.stopped(picked)) warnings.push("這個 agent 正在等你回應或發生錯誤，請先到它的畫面處理。");
@@ -108,9 +120,12 @@ export class SendPanel {
           .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`${a.address} · ${a.cwd ?? ""}`))
           .child(div().flex_none().text_color(t.muted).child(STATUS[a.status] ?? a.status))))
         .when(!list.length, (el) => el.child(div().p(8).text_color(t.dim).child("這台機器上沒有 agent"))))
+      .child(v_flex().flex_none().gap(6)
+        .child(div().text_color(t.muted).child("補充說明（選填，適用於這次所有修改）"))
+        .child(Textarea.new(this.extra).w_full().h(76).p(8).rounded(8).border_1().border_color(this.typing ? t.accent : t.input).bg(t.background).text_color(t.foreground)))
       .children(warnings.map((w) => div().flex_none().text_color(t.blocked).child(w)))
       .child(div().id("md-send-preview").flex_1().min_h(0).overflow_y_scrollbar().p(12).rounded(8).border_1().border_color(t.border).bg(t.background)
-        .child(v_flex().children((this.message ?? "讀取中…").split("\n").map((l) => div().min_h(18).child(l)))))
+        .child(v_flex().children((text ?? "讀取中…").split("\n").map((l) => div().min_h(18).child(l)))))
       .when(Boolean(this.error), (el) => el.child(div().flex_none().text_color(t.ansi1).child(this.error)))
       .child(h_flex().flex_none().justify_end().gap(8)
         .child(h_flex().id("md-send-cancel").h(32).px(14).items_center().rounded(8).bg(t.raised).cursor_pointer()
