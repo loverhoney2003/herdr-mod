@@ -189,6 +189,11 @@ export default class MarkdownViewer extends View {
         .child(h_flex().id("md-note-save").h(32).px(12).items_center().rounded(8).cursor_pointer().bg(t.solid).text_color(t.solid_foreground).opacity(ready ? 1 : 0.4).on_click((_e, cx) => this.save(cx)).child(d.id ? "儲存" : "加入備註")));
   }
 
+  // As tall as fits: the page's area plus the bars above it. A short pane still gets a usable dialog.
+  dialogHeight() {
+    return Math.max(520, Math.min(720, this.scroll.viewport_size().height + 80));
+  }
+
   sidebar(t, p, notes) {
     const drafts = notes.filter((n) => n.status === "draft");
     const action = (id, label, act) => div().id(id).px(6).py(3).rounded(5).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover))
@@ -198,7 +203,7 @@ export default class MarkdownViewer extends View {
       .child(h_flex().flex_none().p(12).items_center()
         .child(div().flex_1().font_semibold().child(`備註 ${notes.length}`))
         .when(drafts.length > 0, (el) => el.child(h_flex().id("md-send-open").h(30).px(12).items_center().rounded(8).cursor_pointer().bg(t.solid).text_color(t.solid_foreground)
-          .on_click(() => openOverlay({ mod: "md-viewer", kind: "dialog", width: 760, height: 720,
+          .on_click(() => openOverlay({ mod: "md-viewer", kind: "dialog", width: 760, height: this.dialogHeight(),
             props: { file: p.file, on: p.on ?? null, terminal: p.terminal ?? null, key: this.key, ids: drafts.map((n) => n.id) } }))
           .child(`送給 agent（${drafts.length}）`))))
       .child(v_flex().id("md-note-list").flex_1().min_h(0).overflow_y_scrollbar().px(12).pb(12).gap(8)
