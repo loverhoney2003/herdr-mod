@@ -4,7 +4,7 @@
 
 > **English:** Two mods for the Herdr desktop app. **md-viewer** opens a `.md` path from the terminal, lets you annotate passages, sends the notes to a coding agent, and compares before and after. **copy-link** shows the real URL behind a terminal link so you can copy it. Local and SSH files both work. The md-viewer interface is in Traditional Chinese.
 
-![在文件上加備註，右側列出所有備註](images/md-viewer-notes.png)
+![在文件上加備註，右側列出所有備註](md-viewer/preview.png)
 
 ## 功能
 
@@ -30,11 +30,15 @@
 
 有些終端機連結只顯示文字，看不到網址。Ctrl+點連結（macOS 為 Cmd+點），就會顯示完整 URL，可以複製（Enter）或用瀏覽器開啟。
 
-![顯示連結的完整網址，可複製或開啟](images/copy-link.png)
+![顯示連結的完整網址，可複製或開啟](copy-link/preview.png)
 
 ## 安裝
 
-需要 Herdr App 0.1.21 或更新版本，先安裝並開啟過一次。mod 裝在開著 Herdr App 的那台電腦，SSH 遠端主機不用裝。
+最簡單的方式是請 Herdr 裡的 agent 幫你裝：
+
+> 讀 ~/.config/herdr-app/AGENTS.md，然後加入 https://github.com/loverhoney2003/herdr-mod 的 md-viewer 和 copy-link
+
+或自己動手。需要 Herdr App 0.1.21 或更新版本，先安裝並開啟過一次。mod 裝在開著 Herdr App 的那台電腦，SSH 遠端主機不用裝。
 
 ```sh
 git clone https://github.com/loverhoney2003/herdr-mod.git
@@ -69,7 +73,7 @@ Herdr 會自動把 mod 加進你的版面。如果點連結沒反應，在 `~/.c
 
 ### 只裝其中一個
 
-把 `mods/` 裡需要的資料夾複製到 `~/.config/herdr-app/mods/` 即可，兩個 mod 互不相依。
+把 `copy-link/mods/copy-link` 或 `md-viewer/mods/md-viewer` 複製到 `~/.config/herdr-app/mods/` 即可，兩個 mod 互不相依。
 
 ## 更新
 
