@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "overlay": { "width": 720, "height": 560 },
+  "link_handlers": [{ "kind": "file", "pattern": "(?i)\\.(md|markdown|mdx)$" }],
+  "palette": [{ "title": "Open Markdown file", "command": "mod.open", "args": { "name": "md-viewer" }, "words": "md preview readme" }]
+}
